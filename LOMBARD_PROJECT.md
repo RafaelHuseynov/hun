@@ -1,6 +1,22 @@
 # 🏛️ Lombard İdarəetmə Sistemi — Tam Layihə Spesifikasiyası
 
-> **Bu fayl Claude Code üçün hazırlanıb.** Bu sənəddə təsvir olunan sistemi tam qur — Next.js + PostgreSQL + Prisma əsasında, 3 panelli web tətbiq olaraq. Şəkildəki 1C:Müəssisə Lombard sisteminə uyğun, lakin müasir web texnologiyaları ilə.
+> **Bu fayl Claude Code üçün hazırlanıb.** Bu sənəddə təsvir olunan sistemi tam qur — **Laravel 11 + MySQL + Livewire 3** əsasında, **cPanel shared hosting**-də işləyəcək web tətbiq olaraq. Şəkildəki 1C:Müəssisə Lombard sisteminə uyğun, lakin müasir web texnologiyaları ilə, 3 ayrı panel ilə.
+
+---
+
+## ⚠️ HOSTING MƏHDUDİYYƏTİ — ÇOX VACİB
+
+Bu layihə **cPanel shared hosting**-də deploy ediləcək. Bu səbəbdən:
+
+- ❌ **Node.js / Next.js işlətmirik** (cPanel-də sabit deyil)
+- ❌ **PostgreSQL işlətmirik** (cPanel default MySQL-dir)
+- ❌ **Docker, Redis, Queue worker tələb etmə** (shared hosting-də limit var)
+- ❌ **WebSocket istifadə etmə** (cPanel adətən dəstəkləmir)
+- ✅ **PHP 8.2+** (cPanel MultiPHP ilə)
+- ✅ **MySQL 8 / MariaDB**
+- ✅ **Composer** (cPanel-də Terminal və ya manual upload)
+- ✅ **Cron jobs** (cPanel-də mövcuddur)
+- ✅ **Bütün assetlər `public_html`-də**
 
 ---
 
@@ -9,52 +25,116 @@
 Azərbaycanda fəaliyyət göstərən **lombard (girov evi)** üçün tam funksional idarəetmə sistemi. Müştəri qızıl/zərgərlik əşyalarını girov qoyur, müəyyən faizlə kredit alır. Sistem bütün bu prosesi idarə edir: müştəri qeydiyyatından tutmuş müqavilənin bağlanmasına və ya girovun satışa çıxarılmasına qədər.
 
 ### Referans sistem
-İstifadəçi 1C:Müəssisə Lombard sistemindən istifadə edir. Yeni sistem həmin sistemin **web versiyası** olacaq — eyni iş axını, eyni hesablamalar, lakin müasir UI və 3 ayrı panel.
+İstifadəçi hazırda 1C:Müəssisə Lombard sistemindən istifadə edir. Yeni sistem həmin sistemin **web versiyası** olacaq — eyni iş axını, eyni hesablamalar, lakin müasir UI və 3 ayrı panel, cPanel-də host olunan.
 
 ---
 
 ## 🎯 Texniki Stack (məcburi)
 
-| Komponent | Texnologiya |
-|---|---|
-| Framework | **Next.js 14+** (App Router, Server Components) |
-| Dil | **TypeScript** (strict mode) |
-| DB | **PostgreSQL 15+** |
-| ORM | **Prisma** |
-| Styling | **TailwindCSS** + **shadcn/ui** |
-| Auth | **NextAuth.js** (credentials + JWT) və ya **Lucia Auth** |
-| Forms | **react-hook-form** + **zod** validation |
-| Tables | **@tanstack/react-table** |
-| PDF | **react-pdf** və ya **puppeteer** (server-side) |
-| Date | **date-fns** (Azərbaycan localization) |
-| State | **zustand** (lazım olarsa) |
-| Charts | **recharts** (dashboard üçün) |
-| Icons | **lucide-react** |
-| Notifications | **sonner** (toast) |
+| Komponent | Texnologiya | Səbəb |
+|---|---|---|
+| **Backend Framework** | **Laravel 11** | cPanel-də problemsiz işləyir |
+| **PHP versiyası** | **8.2 və ya 8.3** | Laravel 11 tələbi |
+| **DB** | **MySQL 8** / MariaDB | cPanel default |
+| **Frontend** | **Blade + Livewire 3** | SPA hissi, JS yazmadan |
+| **Styling** | **TailwindCSS 3** | Lite, build sonrası static CSS |
+| **JS** | **Alpine.js** (Livewire ilə gəlir) | Yüngül interaktivlik |
+| **Auth** | **Laravel Breeze** (Blade stack) | Sadə, role-based |
+| **Rollar** | **spatie/laravel-permission** | Industry standard |
+| **PDF** | **barryvdh/laravel-dompdf** | Pure PHP, cPanel-də işləyir |
+| **Excel** | **maatwebsite/excel** | İxrac üçün |
+| **Datatables** | **Livewire native + Alpine** | Cədvəllər üçün |
+| **Icons** | **Heroicons (blade-heroicons)** | Blade komponentlər |
+| **Notifications** | Laravel native + **Toastr** | Toast bildirişlər |
+| **Image upload** | Laravel Storage (`public` disk) | Girov foto |
+| **HTTP Client** | Laravel HTTP (CBAR API üçün) | Built-in |
+| **Form validation** | Laravel FormRequest + Livewire validate | Built-in |
 
-### Layihə strukturu
+### NPM dependencies (build üçün lokal)
+- `tailwindcss`, `postcss`, `autoprefixer`
+- `alpinejs` (Livewire ilə gəlir)
+- `laravel-vite-plugin`
+
+### Composer dependencies (əsas)
+```bash
+composer require livewire/livewire
+composer require spatie/laravel-permission
+composer require barryvdh/laravel-dompdf
+composer require maatwebsite/excel
+composer require blade-ui-kit/blade-heroicons
+composer require league/iso3166  # ölkə kodları üçün opsional
+```
+
+---
+
+## 📁 Layihə Strukturu
+
 ```
 /lombard-system
 ├── /app
-│   ├── /(auth)/login
-│   ├── /admin/...           # Müdriyyət paneli
-│   ├── /panel/...           # İşçi paneli
-│   ├── /kabinet/...         # Müştəri paneli
-│   └── /api/...
-├── /components
-│   ├── /ui                  # shadcn komponentlər
-│   ├── /admin
-│   ├── /panel
-│   └── /kabinet
-├── /lib
-│   ├── /calculations        # Faiz, kredit hesablamaları
-│   ├── /pdf                 # PDF generasiya
-│   ├── auth.ts
-│   ├── db.ts
-│   └── utils.ts
-├── /prisma
-│   └── schema.prisma
-└── /public
+│   ├── /Http
+│   │   ├── /Controllers
+│   │   │   ├── /Admin
+│   │   │   ├── /Panel
+│   │   │   └── /Kabinet
+│   │   ├── /Middleware
+│   │   │   ├── EnsureAdmin.php
+│   │   │   ├── EnsureEmployee.php
+│   │   │   └── EnsureCustomer.php
+│   │   └── /Requests
+│   ├── /Livewire
+│   │   ├── /Admin
+│   │   ├── /Panel
+│   │   │   ├── ContractForm.php       # Əsas kredit forması
+│   │   │   ├── PledgeTable.php         # Girov cədvəli
+│   │   │   ├── PaymentModal.php
+│   │   │   └── CustomerSearch.php
+│   │   └── /Kabinet
+│   ├── /Models
+│   │   ├── User.php
+│   │   ├── Customer.php
+│   │   ├── Contract.php
+│   │   ├── Pledge.php
+│   │   ├── Payment.php
+│   │   ├── PaymentSchedule.php
+│   │   ├── Setting.php
+│   │   ├── GoldPrice.php
+│   │   ├── ExchangeRate.php
+│   │   └── AuditLog.php
+│   ├── /Services
+│   │   ├── ContractCalculator.php     # Bütün hesablamalar
+│   │   ├── PdfService.php             # Müqavilə + qəbz PDF
+│   │   ├── CbarService.php            # Məzənnə API
+│   │   └── AuditLogger.php
+│   └── /Policies
+├── /database
+│   ├── /migrations
+│   ├── /seeders
+│   └── /factories
+├── /resources
+│   ├── /views
+│   │   ├── /layouts
+│   │   │   ├── admin.blade.php
+│   │   │   ├── panel.blade.php
+│   │   │   └── kabinet.blade.php
+│   │   ├── /admin
+│   │   ├── /panel
+│   │   ├── /kabinet
+│   │   ├── /livewire
+│   │   └── /pdf
+│   │       ├── contract.blade.php
+│   │       └── receipt.blade.php
+│   ├── /css
+│   │   └── app.css
+│   ├── /js
+│   │   └── app.js
+│   └── /lang
+│       └── /az
+├── /routes
+│   ├── web.php
+│   └── admin.php
+├── /public                  # cPanel-də public_html-ə çıxır
+└── .env
 ```
 
 ---
@@ -62,24 +142,43 @@ Azərbaycanda fəaliyyət göstərən **lombard (girov evi)** üçün tam funksi
 ## 🌐 Dil və Lokalizasiya
 
 - **Əsas dil:** Azərbaycan dili (latın əlifbası)
+- Laravel `App\Providers\AppServiceProvider`-də `Carbon::setLocale('az')`
+- `config/app.php`: `'locale' => 'az'`, `'timezone' => 'Asia/Baku'`
 - Tarix formatı: `08.05.2026`
 - Vaxt formatı: 24 saat (`09:42:11`)
 - Rəqəm formatı: `1 234,56` (vergüllə ondalıq)
-- Valyuta simvolları: `AZN`, `USD`, `EUR`
+- `resources/lang/az/` qovluğunda bütün tərcümələr
+- Helper funksiya: `format_money($amount)` → "1 234,56 AZN"
 
 ---
 
 ## 👥 İstifadəçi Rolları və Panellər
 
-Sistemdə 3 ayrı panel olmalıdır:
+3 ayrı panel — hər biri ayrı route prefix və ayrı layout:
 
 ### 1. 🔴 ADMIN PANELİ — `/admin`
 **Kim girir:** Sahibkar, direktor, baş mühasib
 
+**Route nümunəsi:**
+```php
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', DashboardController::class)->name('dashboard');
+    Route::resource('users', UserController::class);
+    Route::resource('customers', CustomerController::class);
+    Route::resource('contracts', ContractController::class)->only(['index', 'show']);
+    Route::get('settings', [SettingController::class, 'index'])->name('settings');
+    Route::post('settings', [SettingController::class, 'update']);
+    Route::resource('gold-prices', GoldPriceController::class);
+    Route::get('reports/daily', [ReportController::class, 'daily'])->name('reports.daily');
+    Route::get('reports/monthly', [ReportController::class, 'monthly'])->name('reports.monthly');
+    Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit');
+});
+```
+
 **Funksionallıq:**
-- **Dashboard:** Aktiv kreditlər sayı, gündəlik dövriyyə, müddəti keçən girovlar, ümumi mənfəət, qrafiklər
-- **İşçi idarəetməsi:** Əlavə et / sil / rol təyin et (admin / kassir / zərgər)
-- **Müştəri bazası:** Bütün müştərilər, axtarış, qara siyahı, profil
+- **Dashboard:** Aktiv kreditlər, gündəlik dövriyyə, müddəti keçən girovlar, ümumi mənfəət, qrafiklər (Chart.js)
+- **İşçilər:** CRUD (admin / kassir / zərgər rolları)
+- **Müştəri bazası:** Bütün müştərilər, axtarış, qara siyahı
 - **Bütün müqavilələr:** Filtrlə baxış (status, tarix, məbləğ, işçi)
 - **Sistem tənzimləmələri:**
   - İllik kredit faizi (default: 45%)
@@ -87,15 +186,12 @@ Sistemdə 3 ayrı panel olmalıdır:
   - Güzəştli müddət (gün)
   - Komissiya məbləği
   - Zərgər xidməti haqqı
-- **Qızıl əyarları:** 375, 500, **585**, 750, 916, 999 — hər birinin 1gr likvid qiyməti (manat və ya USD)
-- **Valyuta məzənnəsi:** AZN/USD/EUR (əl ilə daxil və ya **CBAR API** ilə avtomatik: `https://www.cbar.az/currencies/DD.MM.YYYY.xml`)
-- **Hesabatlar:**
-  - Gündəlik kassa hesabatı
-  - Aylıq mənfəət
-  - İllik xülasə
-  - Müddəti keçən girovlar (satışa hazır)
-  - Excel ixracı
-- **Audit log:** Kim, nə vaxt, hansı sənədi yaratdı/dəyişdi
+  - Lombard məlumatları (ad, ünvan, VÖEN, telefon, logo)
+- **Qızıl əyarları:** 375, 500, **585**, 750, 916, 999 — hər birinin 1gr likvid qiyməti
+- **Valyuta məzənnəsi:** Əl ilə daxil və ya **CBAR API** ilə avtomatik (cron job: `0 9 * * *`)
+  - URL: `https://www.cbar.az/currencies/DD.MM.YYYY.xml`
+- **Hesabatlar:** Gündəlik, aylıq, illik kassa + Excel ixracı
+- **Audit log:** Kim, nə vaxt, hansı sənədi dəyişdi
 
 ---
 
@@ -106,11 +202,13 @@ Sistemdə 3 ayrı panel olmalıdır:
 
 #### a) Müştəri əməliyyatları
 - Yeni müştəri qeydiyyatı (FİN, S/V seriya, soyad-ad-ata adı, doğum tarixi, ünvan, telefon, foto)
-- Müştəri axtarışı (ad / FİN / telefon / müqavilə nömrəsi)
+- Müştəri axtarışı (ad / FİN / telefon / müqavilə nömrəsi) — **Livewire ilə real-time**
 - Müştəri profili (bütün müqavilələri)
 
-#### b) Yeni Kredit Müqaviləsi (ƏN VACİB FORMA)
-Bu forma **referans şəkildəki 1C formasına UYĞUN** olmalıdır. Aşağıdakı sahələri içərməlidir:
+#### b) Yeni Kredit Müqaviləsi (ƏN VACİB FORMA — Livewire Component)
+Bu forma **referans şəkildəki 1C formasına UYĞUN** olmalıdır.
+
+Livewire component: `app/Livewire/Panel/ContractForm.php`
 
 **Header:**
 - Nömrə (avtomatik: `L00143`, `L00144`...)
@@ -118,27 +216,27 @@ Bu forma **referans şəkildəki 1C formasına UYĞUN** olmalıdır. Aşağıdak
 - Tabs: `MÜQAVİLƏ` | `CƏDVƏL GÜNDƏLİK FAİZLƏ`
 
 **Müştəri seçimi:**
-- Dropdown / axtarış (mövcud müştərilər)
-- "+ Yeni müştəri" düyməsi
+- Livewire search dropdown (mövcud müştərilər)
+- "+ Yeni müştəri" düyməsi (modal açır)
 - Valyuta seçimi (AZN / USD)
 
 **Kredit şərtləri (sol blok):**
-| Sahə | Tip |
-|---|---|
-| Kredit məbləği | number, manatla |
-| Kreditin müddəti (ay) | number, 1-24 |
-| İllik kredit faizi (%) | number, default 45 |
-| **Effektiv illik faiz dərəcəsi (%)** | auto-calculated |
-| **Girovdan faiz (%)** | auto-calculated |
+| Sahə | Tip | Qeyd |
+|---|---|---|
+| Kredit məbləği | number | wire:model.live |
+| Kreditin müddəti (ay) | number | 1-24 |
+| İllik kredit faizi (%) | number | default 45 |
+| **Effektiv illik faiz dərəcəsi (%)** | computed | avtomatik |
+| **Girovdan faiz (%)** | computed | avtomatik |
 
 **Hesablamalar (orta blok):**
 | Sahə | Tip |
 |---|---|
-| Real verilən məbləğ | number (kredit məbləği - komissiya) |
+| Real verilən məbləğ | computed (kredit - komissiya) |
 | Gecikmə faizi (gün) (%) | number, default 0.20 |
-| **Aylıq ödəniş** | auto-calculated |
-| **Ödəniləcək məbləğ** | auto-calculated |
-| Akt nömrəsi | string (8 rəqəmli) |
+| **Aylıq ödəniş** | computed |
+| **Ödəniləcək məbləğ** | computed |
+| Akt nömrəsi | string (8 rəqəm) |
 
 **Əlavə (sağ blok):**
 | Sahə | Tip |
@@ -146,43 +244,47 @@ Bu forma **referans şəkildəki 1C formasına UYĞUN** olmalıdır. Aşağıdak
 | Zərgər xidməti | number |
 | Komissiya məbləği | number |
 | Güzəştli müddət (ay) | number |
-| **İlk ödəniş tarixi** | auto (tarix + 1 ay) |
-| Zərgər (qiymətləndirici) | dropdown (işçilərdən) |
+| **İlk ödəniş tarixi** | computed (tarix + 1 ay) |
+| Zərgər (qiymətləndirici) | select (işçilərdən) |
 
-**Girov cədvəli (cədvəl şəklində):**
-Sətrlər əlavə/sil edilə bilməlidir. Sütunlar:
+**Girov cədvəli (Livewire component: PledgeTable):**
+Sətr əlavə/sil. Sütunlar:
 
-| N | Girov | Əyari | 1 gr likvid qiyməti | Əşyaların sayı | Ümumi çəkisi (gr) | Daşın çəkisi (gr) | Xalis çəkisi (gr) | Məmulatın likvid qiyməti | Valyuta | Brilliant |
+| N | Girov | Əyari | 1gr likvid | Sayı | Ümumi çəki | Daş çəkisi | Xalis çəki | Likvid qiymət | Valyuta | Brilliant |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Sırğa | Qızıl 585 | 21,00 | 2 | 3,90 | 0,10 | 3,80 (auto) | 79,80 (auto) | USD | - |
+| 1 | Sırğa | Qızıl 585 | 21,00 | 2 | 3,90 | 0,10 | 3,80 (auto) | 79,80 (auto) | USD | ☐ |
 
-- **Girov növləri:** Sırğa, Üzük, Zəncir, Bilərzik, Saat, Qolbaq, Sancaq, Külçə, Digər
-- **Əyarlar:** Qızıl 375, 500, **585**, 750, 916, 999, Gümüş 925, Platin
-- **Xalis çəkisi = Ümumi çəkisi - Daşın çəkisi** (avtomatik)
-- **Məmulatın likvid qiyməti = Xalis çəkisi × 1gr likvid qiyməti** (avtomatik)
-- **Girov dəyəri = Σ məmulatların likvid qiymətləri** (avtomatik)
+- **Girov növləri (enum):** Sırğa, Üzük, Zəncir, Bilərzik, Saat, Qolbaq, Sancaq, Külçə, Digər
+- **Əyarlar (enum):** Qızıl 375, 500, **585**, 750, 916, 999, Gümüş 925, Platin
+- **Xalis çəki = Ümumi çəki - Daş çəkisi** (Livewire computed)
+- **Likvid qiymət = Xalis çəki × 1gr likvid qiyməti** (Livewire computed)
+- **Girov dəyəri = Σ likvid qiymətlər** (footer)
+- Əyar seçilərkən `GoldPrice` cədvəlindən 1gr qiyməti avtomatik gəlsin
 
 **Aşağıda:**
 - Qeydlər (textarea)
 - 2 düymə: **🖨️ Qəbz çapı** | **📄 Müqavilə çapı**
+- Saxla düyməsi
 
 **Tab 2: Cədvəl gündəlik faizlə**
 Hər gün üçün cədvəl — ödəniş tarixi, məbləğ, status (ödənildi / gözləyir / gecikdi).
 
-#### c) Ödəniş əməliyyatları
+#### c) Ödəniş əməliyyatları (Modal Livewire)
 - Aylıq faiz ödənişi qəbulu
 - Qismən ödəniş
 - Tam bağlanma (müştəri girovu götürür)
 - Prolongasiya (müqavilənin uzadılması)
 
 #### d) Çap
-- Termal printerdə qəbz (kiçik format, 80mm)
-- A4 PDF müqavilə (qanuni format, imzalanmaq üçün)
+- **A4 PDF müqavilə** (DomPDF, qanuni format, imzalanmaq üçün)
+- **A5/Qəbz PDF** (DomPDF, sadə format — istifadəçi öz printerində çap edir)
+- Print preview brauzerdə açılır → istifadəçi `Ctrl+P` ilə çap edir
 
 #### e) Gündəlik kassa
 - Smen başı / smen sonu hesabatı
 - Bu gün qəbul edilən ödənişlər
 - Bu gün verilən kreditlər
+- Kassa balansı
 
 ---
 
@@ -191,515 +293,657 @@ Hər gün üçün cədvəl — ödəniş tarixi, məbləğ, status (ödənildi /
 
 **Funksionallıq:**
 - **Qeydiyyat / Giriş:**
-  - Telefon nömrəsi + OTP (SMS kod)
-  - Və ya email + parol
-- **Profilim:** Şəxsi məlumatlar
+  - Telefon nömrəsi + OTP (SMS kod) — Azərbaycan SMS provayderi inteqrasiyası
+  - Və ya email + parol (Laravel Breeze default)
+- **Profilim:** Şəxsi məlumatlar (redaktə)
 - **Aktiv müqavilələrim:** Kart şəklində — əşyanın foto, məbləğ, növbəti ödəniş tarixi
 - **Müqavilə detalı:** Tam məlumat, ödəniş cədvəli
 - **Ödəniş tarixçəsi:** Bütün edilmiş ödənişlər
-- **PDF müqavilə yüklə:** Öz nüsxəsini götürmək üçün
-- **Online ödəniş** *(opsional, sonra)*: Kart ilə (Epoint və ya Azericard inteqrasiyası)
+- **PDF müqavilə yüklə:** Öz nüsxəsi
+- **Online ödəniş** *(opsional, sonra)*: Epoint / Azericard inteqrasiyası
 - **Bildirişlər:** Ödəniş yaxınlaşır, gecikmə, prolongasiya təklifi
-- **Lombarda əlaqə:** Telefon, ünvan, xəritə
+- **Lombara əlaqə:** Telefon, ünvan, xəritə (iframe Google Maps)
 
 ---
 
-## 🗄️ Verilənlər Bazası Sxemi (Prisma)
+## 🗄️ Verilənlər Bazası — Laravel Migrations
 
-```prisma
-// schema.prisma
+### Migration nümunələri
 
-generator client {
-  provider = "prisma-client-js"
-}
+**`database/migrations/2026_05_20_000001_create_users_table.php`**
+```php
+Schema::create('users', function (Blueprint $table) {
+    $table->id();
+    $table->string('first_name');
+    $table->string('last_name');
+    $table->string('middle_name')->nullable();
+    $table->string('email')->unique()->nullable();
+    $table->string('phone')->unique()->nullable();
+    $table->timestamp('email_verified_at')->nullable();
+    $table->string('password');
+    $table->boolean('is_active')->default(true);
+    $table->rememberToken();
+    $table->timestamps();
+});
+```
 
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
+**`create_customers_table`**
+```php
+Schema::create('customers', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('user_id')->nullable()->unique()->constrained()->nullOnDelete();
+    $table->string('fin', 20)->unique();
+    $table->string('passport_series', 10)->nullable();
+    $table->string('passport_number', 20)->nullable();
+    $table->string('first_name');
+    $table->string('last_name');
+    $table->string('middle_name')->nullable();
+    $table->date('birth_date')->nullable();
+    $table->text('address')->nullable();
+    $table->string('phone');
+    $table->string('email')->nullable();
+    $table->string('photo_url')->nullable();
+    $table->boolean('is_blacklisted')->default(false);
+    $table->text('blacklist_reason')->nullable();
+    $table->text('notes')->nullable();
+    $table->timestamps();
+    $table->index('fin');
+    $table->index('phone');
+    $table->index(['last_name', 'first_name']);
+});
+```
 
-enum UserRole {
-  ADMIN
-  CASHIER       // Kassir
-  APPRAISER     // Zərgər (qiymətləndirici)
-  CUSTOMER      // Müştəri
-}
+**`create_contracts_table`**
+```php
+Schema::create('contracts', function (Blueprint $table) {
+    $table->id();
+    $table->string('number', 20)->unique();            // L00143
+    $table->string('act_number', 20)->nullable();      // 23333682
 
-enum ContractStatus {
-  ACTIVE        // Aktiv
-  CLOSED        // Bağlanmış (geri alındı)
-  OVERDUE       // Gecikmiş
-  EXTENDED      // Uzadılmış (prolongasiya)
-  AUCTIONED     // Satışa çıxarılmış
-}
+    $table->foreignId('customer_id')->constrained()->cascadeOnDelete();
+    $table->foreignId('created_by_id')->constrained('users');
+    $table->foreignId('appraiser_id')->nullable()->constrained('users');
 
-enum PaymentType {
-  INTEREST      // Faiz ödənişi
-  PARTIAL       // Qismən
-  FULL          // Tam bağlanma
-  PROLONGATION  // Prolongasiya
-  COMMISSION    // Komissiya
-}
+    $table->decimal('credit_amount', 12, 2);
+    $table->decimal('real_amount', 12, 2);
+    $table->enum('currency', ['AZN', 'USD', 'EUR'])->default('AZN');
+    $table->unsignedTinyInteger('term_months');
+    $table->decimal('annual_rate', 5, 2);
+    $table->decimal('effective_rate', 5, 2)->nullable();
+    $table->decimal('pledge_rate', 6, 2)->nullable();
+    $table->decimal('daily_penalty_rate', 5, 2)->default(0.20);
+    $table->decimal('monthly_payment', 12, 2);
+    $table->decimal('total_payable', 12, 2);
+    $table->decimal('appraiser_fee', 10, 2)->default(0);
+    $table->decimal('commission', 10, 2)->default(0);
+    $table->unsignedTinyInteger('grace_months')->default(0);
 
-enum PledgeType {
-  EARRING       // Sırğa
-  RING          // Üzük
-  CHAIN         // Zəncir
-  BRACELET      // Bilərzik
-  WATCH         // Saat
-  BANGLE        // Qolbaq
-  PIN           // Sancaq
-  BAR           // Külçə
-  OTHER         // Digər
-}
+    $table->date('start_date');
+    $table->date('first_payment_date');
+    $table->date('end_date');
+    $table->dateTime('closed_at')->nullable();
 
-enum GoldKarat {
-  K375
-  K500
-  K585
-  K750
-  K916
-  K999
-  SILVER_925
-  PLATINUM
-}
+    $table->enum('status', ['active', 'closed', 'overdue', 'extended', 'auctioned'])
+          ->default('active');
+    $table->text('notes')->nullable();
 
-enum Currency {
-  AZN
-  USD
-  EUR
-}
+    $table->timestamps();
+    $table->index('number');
+    $table->index('status');
+});
+```
 
-model User {
-  id          String   @id @default(cuid())
-  email       String?  @unique
-  phone       String?  @unique
-  passwordHash String?
-  role        UserRole
-  firstName   String
-  lastName    String
-  middleName  String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+**`create_pledges_table`**
+```php
+Schema::create('pledges', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('contract_id')->constrained()->cascadeOnDelete();
+    $table->enum('type', ['earring','ring','chain','bracelet','watch','bangle','pin','bar','other']);
+    $table->enum('karat', ['k375','k500','k585','k750','k916','k999','silver_925','platinum']);
+    $table->decimal('price_per_gram', 10, 2);
+    $table->unsignedInteger('quantity')->default(1);
+    $table->decimal('total_weight', 8, 3);
+    $table->decimal('stone_weight', 8, 3)->default(0);
+    $table->decimal('net_weight', 8, 3);
+    $table->decimal('liquid_price', 12, 2);
+    $table->enum('currency', ['AZN', 'USD', 'EUR'])->default('USD');
+    $table->boolean('has_brilliant')->default(false);
+    $table->text('description')->nullable();
+    $table->json('photo_urls')->nullable();
+    $table->timestamps();
+});
+```
 
-  // Əgər işçidirsə
-  contractsCreated Contract[] @relation("CreatedBy")
-  contractsAppraised Contract[] @relation("Appraiser")
-  auditLogs   AuditLog[]
-}
+**`create_payments_table`**
+```php
+Schema::create('payments', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('contract_id')->constrained();
+    $table->enum('type', ['interest', 'partial', 'full', 'prolongation', 'commission']);
+    $table->decimal('amount', 12, 2);
+    $table->enum('currency', ['AZN', 'USD', 'EUR']);
+    $table->dateTime('paid_at');
+    $table->foreignId('received_by_id')->constrained('users');
+    $table->text('notes')->nullable();
+    $table->timestamps();
+    $table->index('contract_id');
+    $table->index('paid_at');
+});
+```
 
-model Customer {
-  id              String   @id @default(cuid())
-  userId          String?  @unique  // Online kabinet üçün
-  user            User?    @relation(fields: [userId], references: [id])
+**`create_payment_schedules_table`**
+```php
+Schema::create('payment_schedules', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('contract_id')->constrained()->cascadeOnDelete();
+    $table->date('due_date');
+    $table->decimal('amount', 12, 2);
+    $table->boolean('is_paid')->default(false);
+    $table->dateTime('paid_at')->nullable();
+    $table->decimal('penalty_amount', 12, 2)->default(0);
+    $table->timestamps();
+    $table->index('due_date');
+});
+```
 
-  fin             String   @unique  // FİN kod
-  passportSeries  String?  // S/V seriya
-  passportNumber  String?
-  firstName       String
-  lastName        String
-  middleName      String?
-  birthDate       DateTime?
-  address         String?
-  phone           String
-  email           String?
-  photoUrl        String?
-  isBlacklisted   Boolean  @default(false)
-  blacklistReason String?
-  notes           String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+**`create_settings_table`**
+```php
+Schema::create('settings', function (Blueprint $table) {
+    $table->string('key')->primary();
+    $table->text('value')->nullable();
+    $table->text('description')->nullable();
+    $table->timestamps();
+});
+```
 
-  contracts       Contract[]
+**`create_gold_prices_table`**
+```php
+Schema::create('gold_prices', function (Blueprint $table) {
+    $table->id();
+    $table->enum('karat', ['k375','k500','k585','k750','k916','k999','silver_925','platinum']);
+    $table->decimal('price_per_gram', 10, 2);
+    $table->enum('currency', ['AZN', 'USD', 'EUR'])->default('USD');
+    $table->dateTime('effective_from')->default(now());
+    $table->timestamps();
+});
+```
 
-  @@index([fin])
-  @@index([phone])
-  @@index([lastName, firstName])
-}
+**`create_exchange_rates_table`**
+```php
+Schema::create('exchange_rates', function (Blueprint $table) {
+    $table->id();
+    $table->enum('from_currency', ['AZN', 'USD', 'EUR']);
+    $table->enum('to_currency', ['AZN', 'USD', 'EUR']);
+    $table->decimal('rate', 10, 4);
+    $table->date('date');
+    $table->timestamps();
+    $table->unique(['from_currency', 'to_currency', 'date']);
+});
+```
 
-model Contract {
-  id              String   @id @default(cuid())
-  number          String   @unique  // L00143
-  actNumber       String?           // 23333682
+**`create_audit_logs_table`**
+```php
+Schema::create('audit_logs', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('user_id')->constrained();
+    $table->string('action');                  // create, update, delete
+    $table->string('entity');                  // Contract, Customer...
+    $table->unsignedBigInteger('entity_id')->nullable();
+    $table->json('old_value')->nullable();
+    $table->json('new_value')->nullable();
+    $table->string('ip_address')->nullable();
+    $table->timestamps();
+    $table->index('user_id');
+    $table->index(['entity', 'entity_id']);
+});
+```
 
-  customerId      String
-  customer        Customer @relation(fields: [customerId], references: [id])
+**`create_notifications_table`** — Laravel-in öz `notifications` cədvəlindən istifadə et.
 
-  createdById     String
-  createdBy       User     @relation("CreatedBy", fields: [createdById], references: [id])
+### Spatie Permission migrations
+```bash
+php artisan vendor:publish --provider="Spatie\Permission\PermissionServiceProvider"
+php artisan migrate
+```
 
-  appraiserId     String?
-  appraiser       User?    @relation("Appraiser", fields: [appraiserId], references: [id])
-
-  // Kredit şərtləri
-  creditAmount    Decimal  @db.Decimal(12, 2)  // Kredit məbləği
-  realAmount      Decimal  @db.Decimal(12, 2)  // Real verilən
-  currency        Currency @default(AZN)
-  termMonths      Int                          // Müddət (ay)
-  annualRate      Decimal  @db.Decimal(5, 2)   // İllik faiz
-  effectiveRate   Decimal? @db.Decimal(5, 2)   // Effektiv faiz
-  pledgeRate      Decimal? @db.Decimal(6, 2)   // Girovdan faiz
-  dailyPenaltyRate Decimal @db.Decimal(5, 2)   // Gündəlik gecikmə (0.20%)
-  monthlyPayment  Decimal  @db.Decimal(12, 2)  // Aylıq ödəniş
-  totalPayable    Decimal  @db.Decimal(12, 2)  // Ödəniləcək məbləğ
-  appraiserFee    Decimal  @db.Decimal(10, 2) @default(0)
-  commission      Decimal  @db.Decimal(10, 2) @default(0)
-  graceMonths     Int      @default(0)
-
-  // Tarixlər
-  startDate       DateTime @default(now())
-  firstPaymentDate DateTime
-  endDate         DateTime
-  closedAt        DateTime?
-
-  status          ContractStatus @default(ACTIVE)
-  notes           String?
-
-  pledges         Pledge[]
-  payments        Payment[]
-  schedule        PaymentSchedule[]
-
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@index([number])
-  @@index([customerId])
-  @@index([status])
-}
-
-model Pledge {
-  id                String     @id @default(cuid())
-  contractId        String
-  contract          Contract   @relation(fields: [contractId], references: [id], onDelete: Cascade)
-
-  type              PledgeType
-  karat             GoldKarat
-  pricePerGram      Decimal    @db.Decimal(10, 2)  // 1gr likvid qiyməti
-  quantity          Int        @default(1)         // Əşyaların sayı
-  totalWeight       Decimal    @db.Decimal(8, 3)   // Ümumi çəki
-  stoneWeight       Decimal    @db.Decimal(8, 3) @default(0)  // Daşın çəkisi
-  netWeight         Decimal    @db.Decimal(8, 3)   // Xalis çəki (auto)
-  liquidPrice       Decimal    @db.Decimal(12, 2)  // Məmulatın likvid qiyməti (auto)
-  currency          Currency   @default(USD)
-  hasBrilliant      Boolean    @default(false)
-  description       String?
-  photoUrls         String[]                       // Fotoşəkillər
-
-  createdAt         DateTime   @default(now())
-}
-
-model Payment {
-  id              String      @id @default(cuid())
-  contractId      String
-  contract        Contract    @relation(fields: [contractId], references: [id])
-
-  type            PaymentType
-  amount          Decimal     @db.Decimal(12, 2)
-  currency        Currency
-  paidAt          DateTime    @default(now())
-  receivedBy      String      // User ID (kassir)
-  notes           String?
-
-  @@index([contractId])
-  @@index([paidAt])
-}
-
-model PaymentSchedule {
-  id              String   @id @default(cuid())
-  contractId      String
-  contract        Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
-
-  dueDate         DateTime
-  amount          Decimal  @db.Decimal(12, 2)
-  isPaid          Boolean  @default(false)
-  paidAt          DateTime?
-  penaltyAmount   Decimal  @db.Decimal(12, 2) @default(0)
-
-  @@index([dueDate])
-}
-
-model Setting {
-  key             String   @id
-  value           String
-  description     String?
-  updatedAt       DateTime @updatedAt
-}
-
-model GoldPrice {
-  id              String    @id @default(cuid())
-  karat           GoldKarat
-  pricePerGram    Decimal   @db.Decimal(10, 2)
-  currency        Currency  @default(USD)
-  effectiveFrom   DateTime  @default(now())
-}
-
-model ExchangeRate {
-  id              String   @id @default(cuid())
-  fromCurrency    Currency
-  toCurrency      Currency
-  rate            Decimal  @db.Decimal(10, 4)
-  date            DateTime @default(now())
-
-  @@unique([fromCurrency, toCurrency, date])
-}
-
-model AuditLog {
-  id              String   @id @default(cuid())
-  userId          String
-  user            User     @relation(fields: [userId], references: [id])
-  action          String   // CREATE, UPDATE, DELETE
-  entity          String   // Contract, Customer, Payment...
-  entityId        String?
-  oldValue        Json?
-  newValue        Json?
-  ipAddress       String?
-  createdAt       DateTime @default(now())
-
-  @@index([userId])
-  @@index([entity, entityId])
-  @@index([createdAt])
-}
-
-model Notification {
-  id              String   @id @default(cuid())
-  customerId      String?
-  userId          String?
-  title           String
-  body            String
-  type            String   // PAYMENT_DUE, OVERDUE, INFO
-  isRead          Boolean  @default(false)
-  createdAt       DateTime @default(now())
-}
+### Rollar (DatabaseSeeder)
+```php
+Role::create(['name' => 'admin']);
+Role::create(['name' => 'cashier']);     // Kassir
+Role::create(['name' => 'appraiser']);   // Zərgər
+Role::create(['name' => 'customer']);
 ```
 
 ---
 
 ## 🧮 Hesablama Düsturları
 
+**`app/Services/ContractCalculator.php`**
+
 ### 1. Xalis çəki
-```
-netWeight = totalWeight - stoneWeight
+```php
+public function netWeight(float $totalWeight, float $stoneWeight): float
+{
+    return round($totalWeight - $stoneWeight, 3);
+}
 ```
 
 ### 2. Məmulatın likvid qiyməti
-```
-liquidPrice = netWeight × pricePerGram
-```
-
-### 3. Girov dəyəri (cəm)
-```
-totalPledgeValue = Σ liquidPrice (bütün girov sətrləri)
+```php
+public function liquidPrice(float $netWeight, float $pricePerGram): float
+{
+    return round($netWeight * $pricePerGram, 2);
+}
 ```
 
-### 4. Aylıq ödəniş (annuitet düsturu)
-```
-P = creditAmount × (r × (1+r)^n) / ((1+r)^n - 1)
+### 3. Aylıq ödəniş (annuitet)
+```php
+public function monthlyPayment(float $credit, float $annualRate, int $months): float
+{
+    $r = $annualRate / 12 / 100;
+    if ($r == 0) return round($credit / $months, 2);
 
-r = annualRate / 12 / 100   (aylıq faiz dərəcəsi)
-n = termMonths
-```
-
-### 5. Ödəniləcək məbləğ
-```
-totalPayable = monthlyPayment × termMonths
-```
-
-### 6. Effektiv illik faiz
-Daxili dərəcəsi gəlirlilik (IRR) düsturu ilə hesablanır — `npm install financial` kitabxanasından istifadə et.
-
-### 7. Gecikmə faizi
-```
-penalty = overdueAmount × dailyPenaltyRate / 100 × overdueDays
+    $payment = $credit * ($r * pow(1 + $r, $months)) / (pow(1 + $r, $months) - 1);
+    return round($payment, 2);
+}
 ```
 
-### 8. Girovdan faiz
+### 4. Ödəniləcək məbləğ
+```php
+$totalPayable = $monthlyPayment * $months;
 ```
-pledgeRate = (totalPayable / totalPledgeValue) × 100
+
+### 5. Gecikmə faizi
+```php
+public function penalty(float $overdueAmount, float $dailyRate, int $days): float
+{
+    return round($overdueAmount * $dailyRate / 100 * $days, 2);
+}
+```
+
+### 6. Effektiv illik faiz (IRR)
+Newton-Raphson metodu ilə hesablanır. `ContractCalculator::effectiveRate()` metodunda implementasiya et.
+
+### 7. Girovdan faiz
+```php
+$pledgeRate = ($totalPayable / $totalPledgeValue) * 100;
 ```
 
 ### Vacib qayda
-Bütün hesablamalar **real-time** olaraq formada baş verməlidir — istifadəçi rəqəm yazdıqca avtomatik yenilənməlidir. `react-hook-form` `watch()` istifadə et.
+Bütün hesablamalar Livewire-də `#[Computed]` attribute və ya `updated()` hook-larla **real-time** olmalıdır:
+
+```php
+#[Computed]
+public function monthlyPayment(): float
+{
+    return app(ContractCalculator::class)->monthlyPayment(
+        $this->creditAmount,
+        $this->annualRate,
+        $this->termMonths
+    );
+}
+```
+
+**Diqqət:** Pul əməliyyatı üçün `float` deyil, `decimal` (string) istifadə et. `bcmath` PHP extension-dan istifadə et və ya `brick/math` paketi. Float rounding errors qadağandır.
 
 ---
 
-## 📄 PDF Şablonları
+## 📄 PDF Şablonları (DomPDF)
 
 ### 1. Müqavilə (A4)
-Qanuni format. Aşağıdakı bölmələri içərməlidir:
-- Lombard adı, ünvanı, VÖEN
+`resources/views/pdf/contract.blade.php`
+
+Qanuni format, aşağıdakı bölmələri içərməlidir:
+- Lombard adı, ünvanı, VÖEN, telefon
 - Müqavilə nömrəsi və tarixi
 - Müştəri tam məlumatı (FİN, ünvan, telefon)
 - Kredit şərtləri (məbləğ, faiz, müddət)
 - Girov siyahısı (cədvəl)
-- Ödəniş cədvəli
+- Ödəniş cədvəli (Tab 2 məlumatları)
+- Şərtlər və qaydalar (boilerplate text)
 - Tərəflərin imza yerləri
 - Möhür yeri
 
-### 2. Qəbz (kiçik format, 80mm termal printer)
-- Lombard logosu
+**Generate:**
+```php
+$pdf = Pdf::loadView('pdf.contract', ['contract' => $contract]);
+return $pdf->stream("muqavile-{$contract->number}.pdf");
+```
+
+### 2. Qəbz (kiçik format)
+`resources/views/pdf/receipt.blade.php`
+- A5 və ya custom size
+- Sadə format, çap üçün
 - Tarix, müqavilə nömrəsi
 - Müştəri adı
 - Verilən məbləğ
 - Girov xülasəsi
 - İlk ödəniş tarixi və məbləği
 
+**Şrift qeydi:** DomPDF Azərbaycan hərflərini (ə, ğ, ş, ç, ı, ö, ü) düzgün göstərmək üçün **DejaVu Sans** və ya **Roboto** font istifadə et. `config/dompdf.php`-da `"font_family" => "dejavu sans"` təyin et.
+
+---
+
+## 🛡️ Auth və Rollar (spatie/laravel-permission)
+
+### Middleware
+```php
+// routes/web.php
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(/*...*/);
+Route::middleware(['auth', 'role:cashier|appraiser|admin'])->prefix('panel')->group(/*...*/);
+Route::middleware(['auth', 'role:customer'])->prefix('kabinet')->group(/*...*/);
+```
+
+### Login routing
+Login uğurlu olduqdan sonra istifadəçinin roluna görə redirect:
+```php
+if ($user->hasRole('admin')) return redirect('/admin');
+if ($user->hasAnyRole(['cashier', 'appraiser'])) return redirect('/panel');
+if ($user->hasRole('customer')) return redirect('/kabinet');
+```
+
+---
+
+## 🎨 UI Dizayn
+
+- **Üslub:** Müasir, peşəkar, az rənglə (mavi və ya yaşıl + neytral boz)
+- **Font:** Inter (Google Fonts), system-ui fallback
+- **Layout:** Sidebar (sol) + main content (sağ) — admin və panel üçün
+- **Cədvəllər:** Sıx, çoxlu məlumat üçün (1C üslubunda) — TailwindCSS table classes
+- **Forms:** Inline validation, real-time hesablamalar (Livewire `wire:model.live`)
+- **Mobile-friendly:** Kabinet tam responsive; admin və panel desktop-priority
+- **Toast bildirişlər:** Livewire flash messages → Toastr.js
+
+### Komponentlər
+- `<x-button>`, `<x-input>`, `<x-select>`, `<x-card>` — Blade komponentlər
+- `<x-heroicon-o-user />` — ikonlar
+
+---
+
+## 📦 Seed Data
+
+`database/seeders/DatabaseSeeder.php`:
+
+```php
+// 1 Admin
+User::factory()->create([
+    'first_name' => 'Admin',
+    'last_name' => 'User',
+    'email' => 'admin@lombard.az',
+    'password' => Hash::make('admin123'),
+])->assignRole('admin');
+
+// 2 Kassir
+User::factory()->create(['email' => 'kassir1@lombard.az', ...])->assignRole('cashier');
+
+// 1 Zərgər
+User::factory()->create([
+    'first_name' => 'Vüqar',
+    'email' => 'zerger@lombard.az',
+    ...
+])->assignRole('appraiser');
+
+// Default qızıl qiymətləri (USD/gr)
+GoldPrice::create(['karat' => 'k375', 'price_per_gram' => 13.50]);
+GoldPrice::create(['karat' => 'k500', 'price_per_gram' => 18.00]);
+GoldPrice::create(['karat' => 'k585', 'price_per_gram' => 21.00]);  // şəkildəki dəyər
+GoldPrice::create(['karat' => 'k750', 'price_per_gram' => 28.00]);
+GoldPrice::create(['karat' => 'k916', 'price_per_gram' => 34.00]);
+GoldPrice::create(['karat' => 'k999', 'price_per_gram' => 38.00]);
+
+// Default settings
+Setting::create(['key' => 'annual_rate', 'value' => '45.00']);
+Setting::create(['key' => 'daily_penalty_rate', 'value' => '0.20']);
+Setting::create(['key' => 'lombard_name', 'value' => 'Lombard MMC']);
+Setting::create(['key' => 'lombard_voen', 'value' => '1234567890']);
+Setting::create(['key' => 'lombard_address', 'value' => 'Bakı şəhəri, ...']);
+
+// Məzənnə
+ExchangeRate::create(['from_currency' => 'USD', 'to_currency' => 'AZN', 'rate' => 1.70, 'date' => today()]);
+```
+
+---
+
+## 🚀 cPanel-də Deploy Təlimatı
+
+### 1. Lokal hazırlıq
+```bash
+# Lokal layihə hazırla
+composer install --no-dev --optimize-autoloader
+npm install
+npm run build
+
+# Bütün lazımi cache
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+### 2. cPanel-də quruluş
+
+cPanel-də Laravel struktur:
+```
+/home/username/
+├── /lombard/                     # Laravel root (public_html xaricində)
+│   ├── /app
+│   ├── /bootstrap
+│   ├── /config
+│   ├── /database
+│   ├── /resources
+│   ├── /routes
+│   ├── /storage
+│   ├── /vendor
+│   ├── .env
+│   └── artisan
+└── /public_html/                 # Web root
+    ├── index.php                 # Modify edilmiş
+    ├── .htaccess
+    └── /build                    # Vite assets
+```
+
+### 3. `public_html/index.php`-ni modify et
+```php
+<?php
+
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
+
+define('LARAVEL_START', microtime(true));
+
+require __DIR__.'/../lombard/vendor/autoload.php';
+
+$app = require_once __DIR__.'/../lombard/bootstrap/app.php';
+
+$kernel = $app->make(Kernel::class);
+
+$response = $kernel->handle(
+    $request = Request::capture()
+)->send();
+
+$kernel->terminate($request, $response);
+```
+
+### 4. `.htaccess` (`public_html`-də)
+Laravel-in default `public/.htaccess` məzmununu kopyala.
+
+### 5. cPanel addımları
+1. **MySQL Database Wizard** — DB yarat, user, parol
+2. **PHP Version** — 8.2 və ya 8.3 seç (MultiPHP Manager)
+3. **PHP Extensions** — bütün lazımi extension-lar aktiv olsun:
+   - `bcmath`, `ctype`, `fileinfo`, `json`, `mbstring`, `openssl`, `pdo`, `pdo_mysql`, `tokenizer`, `xml`, `curl`, `zip`, `gd`
+4. **File Manager** — Layihəni `/home/username/lombard/`-a yüklə (zip ilə)
+5. **Terminal** (varsa) — `php artisan migrate --seed`
+   - Terminal yoxdursa, lokal-da migrate et və DB export/import et
+6. **`.env`** — Production üçün dəyişikliklər:
+   ```env
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=https://senin-domain.az
+   DB_HOST=localhost
+   DB_DATABASE=username_lombard
+   DB_USERNAME=username_lombarduser
+   DB_PASSWORD=...
+   ```
+7. **`storage/` və `bootstrap/cache/`** — chmod 775
+8. **Symbolic link** — `php artisan storage:link` (cPanel-də manual da olar)
+
+### 6. Cron Jobs (cPanel → Cron Jobs)
+```
+* * * * * cd /home/username/lombard && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Bu kifayətdir — Laravel öz `Console/Kernel.php`-da bütün task-ları idarə edir:
+- Günlük məzənnə yeniləməsi (CBAR API)
+- Müddəti keçən müqavilələri yoxlamaq
+- SMS bildirişlər
+
+### 7. SSL
+cPanel-də **AutoSSL** (Let's Encrypt) aktivləşdir — pulsuzdur.
+
 ---
 
 ## 🗺️ Mərhələli İnkişaf Planı
 
-### **FAZA 1 — Təməl (2-3 gün)**
-1. `npx create-next-app@latest lombard-system --typescript --tailwind --app`
-2. shadcn/ui qurulumu
-3. Prisma + PostgreSQL bağlantısı
-4. Yuxarıdakı `schema.prisma` faylını yarat
-5. `npx prisma migrate dev --name init`
-6. Seed faylı (`prisma/seed.ts`): default admin, qızıl qiymətləri, məzənnələr
-7. NextAuth.js qurulumu (credentials provider, 3 rol)
-8. Layout struktur (3 ayrı `/admin`, `/panel`, `/kabinet`)
-9. Role-based middleware (`middleware.ts`)
+### **FAZA 1 — Təməl (2 gün)**
+1. `composer create-project laravel/laravel lombard-system`
+2. `composer require livewire/livewire spatie/laravel-permission barryvdh/laravel-dompdf maatwebsite/excel`
+3. `npm install -D tailwindcss postcss autoprefixer`
+4. `npx tailwindcss init -p`
+5. TailwindCSS qurulumu (`tailwind.config.js`, `app.css`)
+6. Laravel Breeze qurulumu (Blade stack): `composer require laravel/breeze --dev && php artisan breeze:install blade`
+7. Bütün migration faylları (yuxarıdakı sxem)
+8. Spatie Permission qurulumu
+9. `php artisan migrate --seed`
 
-### **FAZA 2 — Admin Paneli (3-4 gün)**
-1. Admin layout + sidebar
-2. Dashboard səhifəsi (stat kartlar, qrafik)
-3. İşçilər CRUD
-4. Tənzimləmələr səhifəsi (faiz, əyar qiymətləri, valyuta)
-5. Müştərilər siyahısı (axtarış, filtr, qara siyahı)
-6. Bütün müqavilələr (cədvəl, filtr)
-7. Audit log görüntüsü
+### **FAZA 2 — Routing & Layouts (1 gün)**
+1. 3 layout: `admin.blade.php`, `panel.blade.php`, `kabinet.blade.php`
+2. Route group-ları (admin, panel, kabinet)
+3. Login sonrası rol-based redirect
+4. Sidebar komponenti
 
-### **FAZA 3 — İşçi Paneli (5-7 gün) — ƏN VACİB**
-1. Panel layout
-2. Müştəri qeydiyyatı forması
-3. Müştəri axtarışı (autocomplete)
-4. **Yeni Kredit Müqaviləsi forması:**
-   - Bütün sahələr (yuxarıda təsvir olunduğu kimi)
+### **FAZA 3 — Admin Paneli (3 gün)**
+1. Dashboard (stat kartlar, Chart.js)
+2. İşçilər CRUD
+3. Müştərilər siyahısı (Livewire datatable)
+4. Tənzimləmələr səhifəsi
+5. Qızıl qiymətləri CRUD
+6. Audit log görüntüsü
+
+### **FAZA 4 — İşçi Paneli (5-7 gün) — ƏN VACİB**
+1. Müştəri qeydiyyatı (Livewire)
+2. **Yeni Kredit Müqaviləsi forması** (referans şəkil)
+   - Bütün sahələr
    - Real-time hesablamalar
-   - Girov cədvəli (sətr əlavə/sil)
-   - Validasiya (zod)
-   - Saxla + Çap düymələri
-5. Müqavilə görüntüsü (read-only baxış)
-6. Ödəniş qəbulu modal
-7. Prolongasiya
-8. Müqavilənin bağlanması
-9. Gündəlik kassa hesabatı
+   - Girov cədvəli (Livewire repeater)
+   - Validasiya
+3. Müqavilə görüntüsü
+4. Ödəniş qəbulu (modal)
+5. Prolongasiya
+6. Müqavilənin bağlanması
+7. Gündəlik kassa
 
-### **FAZA 4 — PDF Çap (2-3 gün)**
-1. `react-pdf` qurulumu
-2. Müqavilə şablonu (A4)
-3. Qəbz şablonu (80mm)
-4. Print preview səhifəsi
-5. Download və birbaşa çap
+### **FAZA 5 — PDF Çap (2 gün)**
+1. Müqavilə şablonu (A4, DomPDF)
+2. Qəbz şablonu
+3. Print routes
+4. Azərbaycan font fix
 
-### **FAZA 5 — Müştəri Kabineti (3-4 gün)**
-1. Login (telefon + OTP — SMS API stub-la dayan, sonra inteqrasiya)
-2. Kabinet layout
-3. Aktiv müqavilələrim (kart UI)
-4. Müqavilə detalı + ödəniş cədvəli
-5. PDF müqavilə yükləmə
-6. Bildirişlər siyahısı
+### **FAZA 6 — Müştəri Kabineti (3 gün)**
+1. Login/Register (telefon + OTP stub)
+2. Müqavilələrim
+3. Müqavilə detalı
+4. PDF yükləmə
+5. Bildirişlər
 
-### **FAZA 6 — Hesabatlar (3 gün)**
-1. Gündəlik / aylıq / illik kassa
-2. Mənfəət hesabatı
-3. Müddəti keçən girovlar (satışa hazır siyahı)
-4. Excel ixracı (`xlsx` kitabxanası)
-5. CBAR API ilə avtomatik məzənnə yeniləməsi (cron job)
+### **FAZA 7 — Hesabatlar (2 gün)**
+1. Gündəlik / aylıq kassa
+2. Müddəti keçən girovlar
+3. Excel ixracı
 
-### **FAZA 7 — Test və Deploy (2 gün)**
-1. Bütün hesablamaları test et (xüsusilə annuitet, gecikmə)
+### **FAZA 8 — Test və cPanel Deploy (2 gün)**
+1. Bütün hesablamaları test et
 2. Seed data ilə demo
-3. Hosting üçün hazırla:
-   - Vercel (frontend) + Neon/Supabase (DB)
-   - Və ya VPS + Docker
-4. SSL
-5. README + istifadəçi təlimatı
+3. `composer install --no-dev`
+4. cPanel-ə upload
+5. SSL, cron
+6. README + istifadəçi təlimatı
 
 ---
 
-## 🎨 UI Dizayn Qaydaları
+## ⚠️ cPanel Üçün Xüsusi Qeydlər
 
-- **Üslub:** Müasir, peşəkar, az rənglə (mavi və ya yaşıl ton + neytral boz)
-- **Font:** Inter, system-ui
-- **Layout:** Sidebar (sol) + main content (sağ)
-- **Cədvəllər:** Sıx, çoxlu məlumat üçün optimal (1C üslubunda)
-- **Forms:** Inline validation, real-time hesablamalar
-- **Mobile-friendly:** Müştəri kabineti tam responsive olmalıdır (admin və panel üçün desktop-priority)
-- **Dark mode:** Opsional, lakin əlavə et
+1. **`php artisan storage:link`** — cPanel-də işləməyə bilər. Manual symbolic link yarat və ya yüklənmiş şəkilləri birbaşa `public_html/uploads/`-a saxla
+2. **Queue worker** — shared hosting-də işləmir. `sync` driver istifadə et (`QUEUE_CONNECTION=sync`). Heavy task üçün cron istifadə et
+3. **WebSocket** — Livewire 3 WebSocket TƏLƏB ETMİR, polling işləyir (default)
+4. **Cache driver** — `file` istifadə et (`CACHE_DRIVER=file`). Redis cPanel-də nadirdir
+5. **Session driver** — `file` və ya `database`
+6. **Mail** — cPanel-də öz SMTP serveri var (`mail.domain.az`), istifadə et
+7. **Memory limit** — cPanel-də adətən 256MB. PDF generasiyada böyük müqavilələrdə nəzərə al
+8. **Max upload size** — `php.ini`-də `upload_max_filesize`, `post_max_size` yoxla (foto upload üçün)
+9. **Composer** — cPanel-də olmaya bilər. Lokal-da `vendor/` yarat və FTP ilə yüklə
+10. **`.env` təhlükəsizliyi** — `public_html` xaricində qalsın (yuxarıdakı struktur kimi)
 
 ---
 
 ## 🔐 Təhlükəsizlik
 
-- Parolları **bcrypt** ilə hash et
-- CSRF qoruması (NextAuth özü qoruyur)
-- Rate limiting (login, OTP göndərmə üçün)
-- SQL injection — Prisma özü qoruyur, raw SQL istifadə etmə
-- XSS — React özü qoruyur, `dangerouslySetInnerHTML` istifadə etmə
-- Bütün API endpoint-lərində rol yoxlaması (`getServerSession`)
-- Audit log — bütün dəyişikliklər qeyd olunsun
-- Sensitive məlumat (FİN, pasport) database-də encrypt et
-
----
-
-## 📦 Seed Data (demo üçün)
-
-```typescript
-// prisma/seed.ts
-- 1 Admin: admin@lombard.az / admin123
-- 2 Kassir: kassir1@lombard.az, kassir2@lombard.az / 123456
-- 1 Zərgər (Vüqar): zerger@lombard.az / 123456
-- 5 demo müştəri
-- 3 aktiv müqavilə
-- Default qızıl qiymətləri:
-  - K585: 21.00 USD/gr
-  - K750: 28.00 USD/gr
-  - K999: 38.00 USD/gr
-- Məzənnə: 1 USD = 1.70 AZN
-```
-
----
-
-## 🚀 Başla
-
-Aşağıdakı sıra ilə davranış göstər:
-
-1. ✅ `package.json` yarat və dependencies əlavə et
-2. ✅ Layihə strukturunu qur
-3. ✅ Prisma schema-nı yarat və migration et
-4. ✅ Auth qurulumu
-5. ✅ Layout-ları yarat (3 panel ayrı)
-6. ✅ Mərhələ-mərhələ funksionallıq əlavə et (yuxarıdakı faza sırası ilə)
-7. ✅ Hər mərhələdə test et
-8. ✅ Seed data ilə demo göstər
-9. ✅ README.md (istifadəçi təlimatı) yarat
-
----
-
-## ⚠️ Vacib qeydlər
-
-1. **Referans şəkildəki forma sahə-sahə uyğun olmalıdır** — bütün adlar Azərbaycan dilində, eyni terminologiya
-2. **Hesablamalar dəqiq olmalıdır** — pul əməliyyatıdır, Decimal istifadə et (float YOX)
-3. **Müqavilə nömrəsi unikal olmalıdır** — `L` + 5 rəqəmli ardıcıllıq
-4. **Hər əməliyyat AuditLog-a yazılmalıdır**
-5. **Bütün tarixlər UTC-də saxla, göstərərkən Asia/Baku zaman zolağına çevir**
-6. **Mobile responsive** — müştəri kabineti üçün məcburi
-7. **Print CSS** — qəbz və müqavilə üçün ayrıca print stylesheet
+- Parolları **bcrypt** ilə hash et (Laravel default)
+- CSRF token (Laravel default)
+- Rate limiting: `throttle:6,1` login üçün
+- SQL injection — Eloquent qoruyur, raw query istifadə etmə
+- XSS — Blade `{{ }}` qoruyur, `{!! !!}` istifadə etmə
+- Bütün route-larda middleware yoxlaması
+- `AuditLog` — bütün dəyişikliklər qeyd olunsun (model observer)
+- FİN, pasport — DB-də encrypt et (Laravel `Crypt` facade)
+- Foto upload — `validate('image|max:2048')`
 
 ---
 
 ## 📞 Növbəti addımlar (MVP-dən sonra)
 
 - Online kart ödənişi (Epoint / Azericard)
-- SMS bildirişlər (Azərbaycan SMS provayderləri: SMS.az, Smsservice)
-- Mobil tətbiq (React Native + eyni API)
-- Çoxfilial dəstəyi
-- Qızıl bazar qiymətinin avtomatik çəkilməsi (GoldPrice API)
-- Müştərinin biometrik tanınması (foto + FİN)
-- E-imza inteqrasiyası (Asan İmza)
+- SMS API inteqrasiyası (SMS.az, Smsservice)
+- Çoxfilial dəstəyi (multi-tenancy)
+- Avtomatik qızıl bazar qiyməti
+- E-imza (Asan İmza)
+- 2FA (Google Authenticator)
+
+---
+
+## ⚠️ ƏN VACİB QEYDLƏR
+
+1. **Referans şəkildəki forma sahə-sahə uyğun olmalıdır** — bütün adlar Azərbaycan dilində
+2. **Hesablamalar dəqiq olmalıdır** — pul əməliyyatıdır, `bcmath` istifadə et
+3. **Müqavilə nömrəsi unikal olmalıdır** — `L` + 5 rəqəm
+4. **Hər əməliyyat AuditLog-a yazılmalıdır** (Eloquent Observer)
+5. **Bütün tarixlər DB-də UTC, göstərərkən Asia/Baku**
+6. **cPanel hostinq məhdudiyyətləri nəzərə alın** (yuxarıdakı bölmə)
+7. **Mobile responsive** — müştəri kabineti üçün məcburi
+8. **Print CSS** — qəbz və müqavilə üçün ayrıca
+
+---
+
+## 🎬 Başla
+
+Yeni Claude Code sessiyasında bu sənədi oxuyandan sonra aşağıdakı sıra ilə davam et:
+
+1. ✅ Laravel layihəsini yarat
+2. ✅ Composer və NPM dependencies
+3. ✅ Migration faylları
+4. ✅ Models və relations
+5. ✅ Auth (Breeze + Spatie roles)
+6. ✅ 3 layout
+7. ✅ Faza-faza UI və funksionallıq
+8. ✅ Seed data
+9. ✅ PDF şablonlar
+10. ✅ cPanel deploy təlimatı (README.md)
+
+**Hər mərhələdə işin nəticəsini göstər, sonrakına keç.**
 
 ---
 
 **Tarix:** 2026-05-20
-**Versiya:** 1.0
+**Versiya:** 2.0 (cPanel-uyumlu)
 **Status:** Hazırdır — inkişafa başlana bilər
+**Stack:** Laravel 11 + MySQL + Livewire 3 + TailwindCSS + DomPDF
