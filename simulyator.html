@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aviator Müşahidə Simulyatoru</title>
+<style>
+  :root{
+    --bg:#0f1115;--panel:#1a1d24;--panel2:#232730;--accent:#e8344e;
+    --accent2:#2ecc71;--text:#e6e8ec;--muted:#8b909a;--border:#2b2f3a;--blue:#4dabf7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  header h1{font-size:18px;margin:0;font-weight:600}
+  .muted{color:var(--muted);font-size:13px}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px;display:grid;grid-template-columns:380px 1fr;gap:24px}
+  @media(max-width:880px){.wrap{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+  .panel h2{font-size:13px;margin:0 0 14px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}
+  input,select{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 12px;font-size:15px;outline:none}
+  input:focus{border-color:var(--accent)}
+  .btns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  button{border:none;border-radius:8px;padding:11px 16px;font-size:14px;font-weight:600;cursor:pointer;background:var(--accent);color:#fff}
+  button:hover{opacity:.9}
+  button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .live{font-size:42px;font-weight:800;text-align:center;padding:18px 0;font-variant-numeric:tabular-nums}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stat{background:var(--panel2);border-radius:10px;padding:13px;text-align:center}
+  .stat .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+  .stat .l{font-size:10px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.4px}
+  .bars{display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:6px}
+  .bar{flex:1;background:linear-gradient(var(--blue),#2b6cb0);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+  .bar span{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:10px;color:var(--muted)}
+  .barLabels{display:flex;gap:5px;margin-top:6px}
+  .barLabels div{flex:1;text-align:center;font-size:10px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+  th{color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase}
+  td.m{font-weight:700;font-variant-numeric:tabular-nums}
+  .lo{color:#ff6b6b}.mid{color:#ffd166}.hi{color:var(--accent2)}
+  .listWrap{max-height:420px;overflow-y:auto}
+  .toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .hash{font-family:monospace;font-size:11px;color:var(--muted);word-break:break-all;margin-top:8px}
+  .running{color:var(--accent2)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>✈️ Aviator Müşahidə Simulyatoru</h1>
+    <div class="muted">Provably-fair crash modeli — sistem özü oynayır və qeyd aparır</div>
+  </div>
+  <div class="muted" id="status">Dayanıb</div>
+</header>
+
+<div class="wrap">
+  <div>
+    <div class="panel">
+      <h2>İdarəetmə</h2>
+      <label>Sürət (raund / saniyə)</label>
+      <select id="speed">
+        <option value="1">1 (real vaxta yaxın)</option>
+        <option value="3">3</option>
+        <option value="10" selected>10 (sürətli)</option>
+        <option value="50">50 (çox sürətli)</option>
+      </select>
+      <label>House edge (kazino üstünlüyü %)</label>
+      <input type="number" id="edge" value="3" step="0.5" min="0" max="20">
+      <div class="btns">
+        <button id="startBtn">▶ Başlat</button>
+        <button class="ghost" id="stopBtn" disabled>⏸ Dayandır</button>
+        <button class="ghost" id="stepBtn">⏭ 1 raund</button>
+      </div>
+      <div class="hash" id="seedInfo"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Cari raund</h2>
+      <div class="live" id="live">—</div>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Paylanma</h2>
+      <div class="bars" id="bars"></div>
+      <div class="barLabels">
+        <div>&lt;1.5x</div><div>1.5–2x</div><div>2–5x</div><div>5–10x</div><div>10x+</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Qeydlər</h2>
+    <div class="toolbar">
+      <button class="ghost" id="csvBtn">CSV</button>
+      <button class="ghost" id="mdBtn">Bloq xülasəsi (Markdown)</button>
+      <button class="ghost" id="clearBtn">Təmizlə</button>
+    </div>
+    <div class="listWrap">
+      <table>
+        <thead><tr><th>#</th><th>Vaxt</th><th>Əmsal</th><th>Seed (hash)</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- Provably-fair crash mühərriki ----------
+// Hər raund üçün təsadüfi server seed yaradılır, HMAC-SHA256 ilə hash edilir,
+// hash-dən əmsal hesablanır. Bu, real crash oyunlarının istifadə etdiyi modeldir.
+async function sha256hex(msg){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(msg));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function randSeed(){
+  const a = new Uint8Array(16); crypto.getRandomValues(a);
+  return [...a].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function crashFromSeed(seed, edgePct){
+  const hash = await sha256hex(seed);
+  // hash-in ilk 13 hex simvolu (52 bit) -> [0,1) aralığında ədəd
+  const h = parseInt(hash.slice(0,13),16);
+  const e = Math.pow(2,52);
+  // standart crash formulu + house edge
+  const houseFactor = 1 - edgePct/100;
+  let crash = Math.floor((houseFactor * e) / (e - h)) / 1; // tam hissə əsaslı
+  crash = Math.max(1, crash/100 + 1 - 1); // aşağıdakı dəqiq variantla əvəzlənir
+  // Daha standart, hamar formul:
+  const r = h / e;                       // [0,1)
+  let m = houseFactor / (1 - r);         // ekspansial-bənzər paylanma
+  m = Math.max(1, Math.floor(m*100)/100);
+  return { m, hash };
+}
+
+// ---------- Vəziyyət ----------
+const KEY="aviator_sim_v1";
+let data = JSON.parse(localStorage.getItem(KEY)||"[]");
+let timer=null;
+const $=id=>document.getElementById(id);
+const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+const cls=m=>m<2?"lo":m<5?"mid":"hi";
+const fmt=ts=>new Date(ts).toLocaleTimeString("az-AZ",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+
+async function oneRound(){
+  const seed = randSeed();
+  const edge = parseFloat($("edge").value)||0;
+  const {m, hash} = await crashFromSeed(seed, edge);
+  data.push({m, t:Date.now(), seed, hash:hash.slice(0,16)});
+  if(data.length>5000) data.shift(); // yaddaşı qoru
+  save();
+  $("live").innerHTML = `<span class="${cls(m)}">${m.toFixed(2)}x</span>`;
+  $("seedInfo").textContent = "Son seed: "+seed+" → "+hash.slice(0,24)+"…";
+  render();
+}
+
+function start(){
+  if(timer) return;
+  const rps = parseInt($("speed").value);
+  timer = setInterval(oneRound, 1000/rps);
+  $("startBtn").disabled=true; $("stopBtn").disabled=false;
+  $("status").innerHTML='<span class="running">● İşləyir</span>';
+}
+function stop(){
+  clearInterval(timer); timer=null;
+  $("startBtn").disabled=false; $("stopBtn").disabled=true;
+  $("status").textContent="Dayanıb";
+}
+
+function render(){
+  const rows=$("rows"); rows.innerHTML="";
+  [...data].slice(-200).reverse().forEach((r,i)=>{
+    const idx=data.length-i;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${idx}</td><td>${fmt(r.t)}</td>`+
+      `<td class="m ${cls(r.m)}">${r.m.toFixed(2)}x</td>`+
+      `<td style="font-family:monospace;font-size:11px;color:var(--muted)">${r.hash||""}</td>`;
+    rows.appendChild(tr);
+  });
+  renderStats(); renderBars();
+}
+function renderStats(){
+  const s=$("stats");
+  if(!data.length){s.innerHTML="";return;}
+  const ms=data.map(d=>d.m), n=ms.length;
+  const sum=ms.reduce((a,b)=>a+b,0), avg=sum/n;
+  const sorted=[...ms].sort((a,b)=>a-b);
+  const median=sorted[Math.floor(n/2)];
+  const max=Math.max(...ms);
+  const over2=ms.filter(m=>m>=2).length/n*100;
+  // simulyasiya RTP-si: oyunçu hər raund 2x-də çıxsa nə qazanardı (nümunə)
+  const rtp = ms.filter(m=>m>=2).length*2/n*100;
+  const cards=[["Raund",n],["Orta",avg.toFixed(2)+"x"],["Median",median.toFixed(2)+"x"],
+    ["Maks",max.toFixed(2)+"x"],["≥2x",over2.toFixed(0)+"%"],["RTP* (2x)",rtp.toFixed(0)+"%"]];
+  s.innerHTML=cards.map(c=>`<div class="stat"><div class="v">${c[1]}</div><div class="l">${c[0]}</div></div>`).join("");
+}
+function renderBars(){
+  const b=[0,0,0,0,0];
+  data.forEach(d=>{const m=d.m;
+    if(m<1.5)b[0]++;else if(m<2)b[1]++;else if(m<5)b[2]++;else if(m<10)b[3]++;else b[4]++;});
+  const mx=Math.max(1,...b), n=data.length||1;
+  $("bars").innerHTML=b.map(x=>
+    `<div class="bar" style="height:${x/mx*100}%"><span>${(x/n*100).toFixed(0)}%</span></div>`).join("");
+}
+
+function exportCSV(){
+  if(!data.length)return;
+  const lines=["sira,vaxt,emsal,seed,hash"];
+  data.forEach((r,i)=>lines.push(`${i+1},${new Date(r.t).toISOString()},${r.m},${r.seed},${r.hash}`));
+  download(lines.join("\n"),"aviator_sim.csv","text/csv");
+}
+function exportMD(){
+  if(!data.length)return;
+  const ms=data.map(d=>d.m),n=ms.length;
+  const avg=(ms.reduce((a,b)=>a+b,0)/n).toFixed(2);
+  const max=Math.max(...ms).toFixed(2);
+  const over2=(ms.filter(m=>m>=2).length/n*100).toFixed(1);
+  const md=`# Aviator simulyasiyası — statistik nəticələr
+
+**Tarix:** ${new Date().toLocaleDateString("az-AZ")}
+**Raund sayı:** ${n}
+**House edge:** ${$("edge").value}%
+
+## Əsas göstəricilər
+| Göstərici | Dəyər |
+|---|---|
+| Orta əmsal | ${avg}x |
+| Maksimum | ${max}x |
+| ≥2x faizi | ${over2}% |
+
+## Paylanma
+Əmsalların böyük əksəriyyəti aşağı dəyərlərdə (1–2x) toplanır, böyük əmsallar nadir hallarda baş verir — bu, crash oyunlarının ekspansial paylanmasını göstərir.
+
+> **Qeyd:** Bu data provably-fair simulyatordan alınıb. Hər raund müstəqildir; keçmiş nəticələr növbəti raundu proqnozlaşdırmaq üçün istifadə oluna bilməz.
+`;
+  download(md,"aviator_bloq.md","text/markdown");
+}
+function download(text,name,type){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type}));
+  a.download=name; a.click();
+}
+
+$("startBtn").onclick=start;
+$("stopBtn").onclick=stop;
+$("stepBtn").onclick=oneRound;
+$("csvBtn").onclick=exportCSV;
+$("mdBtn").onclick=exportMD;
+$("clearBtn").onclick=()=>{if(confirm("Bütün qeydlər silinsin?")){data=[];save();render();}};
+$("speed").onchange=()=>{if(timer){stop();start();}};
+
+render();
+</script>
+</body>
+</html>
